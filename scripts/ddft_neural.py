@@ -31,6 +31,9 @@ PARAM_SCHEME = {
     "eta": (float, 0.01),
     "N": (int, 100),  # Number of spectral (Chebyshev/Fourier) grid points
     "dt": (float, 1e-4),
+    # The PCM network outputs beta*F_exc: multiply its derivative by kT (correct physics, v2.0). Off by default
+    # to reproduce the results before v2.0 (IDP report), where the adiabatic excess force was too small by kT.
+    "pcm_kT_scaling": (bool, False),
     # Optional learned superadiabatic correction (hybrid mode) - checkpoint
     # path relative to neural-ddft-pcm/ddft/, plus the architecture flags it
     # was trained with (must match exactly, same requirement as
@@ -120,7 +123,8 @@ optsNum = {
 }
 
 # 1. Initialize solver with ZERO potential (Ideal Gas Bulk)
-solver = DDFT_Inertia_1D_Neural(optsPhys, optsNum, model, r, sup_model=sup_model)
+solver = DDFT_Inertia_1D_Neural(optsPhys, optsNum, model, r, sup_model=sup_model,
+                                pcm_kT_scaling=args['pcm_kT_scaling'])
 solver.Vext = np.zeros(solver.N)
 solver.Vext_grad = np.zeros(solver.N)
 

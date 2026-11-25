@@ -60,8 +60,9 @@ pip install -e .
 pytest tests
 ```
 
-The tests check that the Chebyshev differentiation matrix is exact for polynomials and that
-the Clenshaw-Curtis weights integrate `sin` exactly. `python scripts/ddft_test.py` runs a
+The tests check that the Chebyshev differentiation matrix is exact for polynomials, that
+the Clenshaw-Curtis weights integrate `sin` exactly, and that `--pcm_kT_scaling` scales the
+excess chemical potential by k_BT. `python scripts/ddft_test.py` runs a
 quick ideal-gas demo: no neural functional, Gaussian potential switched on at t = 0.
 
 ## Reproducing the results
@@ -98,7 +99,23 @@ python scripts/ddft_neural.py --run_id psm_3a_hybrid --type c2 --gamma 0.1 --eta
 ```
 
 The comparison plots of PhiFlow, this solver and py-pde are made with neural-ddft-pcm's
-`scripts/evaluation/plot_3solver_error.py` and `compare_3solvers_movie.py`.
+`scripts/evaluation/compare_runs.py`.
+
+### Corrected physics (v2.0)
+
+The PCM network outputs βF_exc (the excess free energy in units of k_BT), so its functional
+derivative has to be multiplied by k_BT. The commands above (and the IDP report) omit this
+factor, so the adiabatic excess force is half its correct size at k_BT = 2. PhiFlow had the same
+omission, which is why the two solvers agreed. With the correction, the corrected MD data
+(true T = 2, `<potential>_full` / `<potential>_trueT`, see mdext-ddft v2.0) and the re-measured
+viscosity:
+
+```bash
+python scripts/ddft_neural.py --run_id psm_3a_kT --type c2 --gamma 0.1 --eta 0.9121 --pcm_kT_scaling \
+    --md_path ../neural-ddft-pcm/data/lj_data/ref_3a_full_langevin_01/avg_2000
+```
+
+`pcm_kT_scaling` is off by default so that the commands above reproduce the report.
 
 ## Additional information
 

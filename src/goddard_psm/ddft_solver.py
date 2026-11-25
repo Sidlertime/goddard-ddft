@@ -190,9 +190,13 @@ class DDFT_Inertia_1D:
 
 
 class DDFT_Inertia_1D_Neural(DDFT_Inertia_1D):
-    def __init__(self, optsPhys, optsNum, nn_model, uniform_r, sup_model=None):
+    def __init__(self, optsPhys, optsNum, nn_model, uniform_r, sup_model=None, pcm_kT_scaling=False):
         super().__init__(optsPhys, optsNum)
         self.nn_model = nn_model
+        # The PCM network (Ram et al., Dijkman et al.) outputs beta*F_exc, so its functional derivative must be
+        # multiplied by kBT to give a chemical potential in energy units. False reproduces the results before
+        # v2.0 (without the factor, the adiabatic excess force is too small by kBT); True is the correct physics.
+        self.pcm_kT_scaling = pcm_kT_scaling
         self.uniform_r = uniform_r
         self.dz = uniform_r[1] - uniform_r[0]
         # Optional learned superadiabatic correction network (hybrid mode) -
@@ -371,6 +375,8 @@ class DDFT_Inertia_1D_Neural(DDFT_Inertia_1D):
         # Note: If you have an alpha scheduling function, apply it here:
         alpha = self.get_alpha(t, self.t_range)
         dFdrho_cheb *= alpha
+        if self.pcm_kT_scaling:
+            dFdrho_cheb = self.kBT * dFdrho_cheb   # beta F_exc -> F_exc
         
         # mu_total = F_exc_deriv + x
         mu_total = dFdrho_cheb[:, None] + x
